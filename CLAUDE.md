@@ -4,8 +4,9 @@
 
 `platform-plugin-gamification` — an Open edX Django plugin app: points, streaks, badges,
 and a privacy-safe opt-in leaderboard for a learner gamification pilot. It's built to
-`pip install` into an edx-platform LMS (via `tutor-contrib-gamification`, a separate repo,
-not yet built) and run in-process there — no separate service, no Event Bus.
+`pip install` into an edx-platform LMS (via `tutor-contrib-gamification`, a sibling repo
+that installs and configures it in a Tutor devstack) and run in-process there — no separate
+service, no Event Bus.
 
 **The design spec is the source of truth for intent and decisions:**
 `openedx-gamification-pilot-design.md` — read it before making architectural changes.
@@ -88,6 +89,9 @@ test_settings.py       standalone Django settings so this repo's tests don't nee
 
 ## Gotchas
 
+- **`toggles.py`'s `.. toggle_name: / .. toggle_implementation: / ...` annotation block above
+  `GAMIFICATION_ENABLED` is required by edx-toggles' annotation tooling** (same category as
+  the `.. pii:` annotations) — don't drop it when touching that file.
 - **A bare `pylint` run from `.venv` does not honor `pylintrc`'s `disable` list or its
   `max-line-length = 120`** -- it flags things pylintrc explicitly disables (e.g.
   `abstract-method` on DRF serializers, `protected-access`, `redefined-outer-name`,
