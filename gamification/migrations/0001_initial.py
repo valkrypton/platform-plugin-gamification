@@ -41,14 +41,20 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
                 ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('handle', models.CharField(max_length=64, unique=True)),
+                ('course_id', opaque_keys.edx.django.models.CourseKeyField(db_index=True, max_length=255)),
+                ('handle', models.CharField(max_length=64)),
                 ('opted_in', models.BooleanField(default=False)),
                 ('opted_in_at', models.DateTimeField(blank=True, null=True)),
                 ('handle_generated_at', models.DateTimeField(blank=True, null=True)),
-                ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='gamification_ranking_profile', to=settings.AUTH_USER_MODEL)),
+                ('handle_regenerated', models.BooleanField(default=False, help_text="Whether this course's one allowed handle regeneration has already been used.")),
+                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gamification_ranking_profiles', to=settings.AUTH_USER_MODEL)),
             ],
             options={
-                'abstract': False,
+                'unique_together': {('user', 'course_id')},
+                'permissions': [('reveal_identity', 'Can reveal the real identity behind a ranking handle')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('course_id', 'handle'), name='unique_handle_per_course'),
+                ],
             },
         ),
         migrations.CreateModel(

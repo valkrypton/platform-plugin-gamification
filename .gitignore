@@ -60,3 +60,4 @@ docs/modules.rst
 docs/gamification.rst
 docs/gamification.*.rst
 .idea
+.claude/settings.local.json

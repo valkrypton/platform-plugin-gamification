@@ -8,6 +8,7 @@ caps are enforced in exactly one place.
 """
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import F, Sum
 
@@ -17,12 +18,10 @@ EventType = PointsEvent.EventType
 
 # Point value for each event type.
 POINTS = {
-    EventType.PROBLEM_FIRST_CORRECT: 5,
-    EventType.PROBLEM_REPEAT_CORRECT: 1,
-    EventType.VIDEO_COMPLETED: 5,
-    EventType.BLOCK_COMPLETED: 10,
-    # BADGE_BONUS has no fixed value -- it's always passed explicitly,
-    # taken from the awarding Badge's own points_bonus field.
+    EventType.PROBLEM_FIRST_CORRECT: getattr(settings, 'GAMIFICATION_POINTS_PROBLEM_FIRST_CORRECT', 5),
+    EventType.PROBLEM_REPEAT_CORRECT: getattr(settings, 'GAMIFICATION_POINTS_PROBLEM_REPEAT_CORRECT', 1),
+    EventType.VIDEO_COMPLETED: getattr(settings, 'GAMIFICATION_POINTS_VIDEO_COMPLETED', 5),
+    EventType.BLOCK_COMPLETED: getattr(settings, 'GAMIFICATION_POINTS_BLOCK_COMPLETED', 10),
 }
 
 # Event types that share one daily cap. A problem's first-correct and
@@ -31,12 +30,11 @@ CAP_GROUPS = {
     EventType.PROBLEM_FIRST_CORRECT: 'problem',
     EventType.PROBLEM_REPEAT_CORRECT: 'problem',
     EventType.VIDEO_COMPLETED: 'video',
-    # BLOCK_COMPLETED and BADGE_BONUS are uncapped -- absent here on purpose.
 }
 
 DAILY_CAPS = {
-    'problem': 50,
-    'video': 30,
+    'problem': getattr(settings, 'GAMIFICATION_PROBLEM_POINTS_DAILY_CAP', 50),
+    'video': getattr(settings, 'GAMIFICATION_VIDEO_POINTS_DAILY_CAP', 30),
 }
 
 

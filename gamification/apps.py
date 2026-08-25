@@ -3,6 +3,7 @@ gamification Django application initialization.
 """
 
 from django.apps import AppConfig
+from edx_django_utils.plugins.constants import PluginURLs
 
 
 class GamificationConfig(AppConfig):
@@ -13,6 +14,16 @@ class GamificationConfig(AppConfig):
     name = 'gamification'
     verbose_name = 'Gamification'
     default_auto_field = 'django.db.models.BigAutoField'
+
+    plugin_app = {
+        PluginURLs.CONFIG: {
+            'lms.djangoapp': {
+                'namespace': 'gamification',
+                'regex': r'^api/gamification/',
+                'relative_path': 'urls',
+            },
+        },
+    }
 
     def ready(self):
         """
