@@ -89,6 +89,15 @@ test_settings.py       standalone Django settings so this repo's tests don't nee
 
 ## Gotchas
 
+- **The sqlite backend this repo's tests run against does not enforce `CharField`
+  `max_length`** -- a value longer than the column allows is silently accepted here but
+  raises `django.db.utils.DataError` ("Data too long for column") against a real
+  MySQL-backed devstack. Caught `dedup_key` (built by concatenating a course-scoped block
+  usage key plus a timestamp) overflowing its old 128-char limit this way -- the whole test
+  suite stayed green while it broke every real completion event. Any `CharField` built from
+  concatenated identifiers needs its real-world worst-case length checked by hand, or a
+  test asserting on `Model._meta.get_field('x').max_length` directly rather than trusting
+  the test DB to catch an overflow.
 - **`toggles.py`'s `.. toggle_name: / .. toggle_implementation: / ...` annotation block above
   `GAMIFICATION_ENABLED` is required by edx-toggles' annotation tooling** (same category as
   the `.. pii:` annotations) — don't drop it when touching that file.

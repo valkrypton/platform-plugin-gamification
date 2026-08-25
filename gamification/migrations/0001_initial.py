@@ -112,7 +112,7 @@ class Migration(migrations.Migration):
                 ('event_type', models.CharField(choices=[('problem_first_correct', 'Problem attempt (first correct)'), ('problem_repeat_correct', 'Problem attempt (repeat correct)'), ('video_completed', 'Video completed (>=90% watched)'), ('block_completed', 'Unit or subsection completed'), ('badge_bonus', 'Badge award bonus')], max_length=32)),
                 ('points', models.SmallIntegerField()),
                 ('occurred_at', models.DateTimeField()),
-                ('dedup_key', models.CharField(max_length=128, unique=True)),
+                ('dedup_key', models.CharField(max_length=255, unique=True)),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gamification_points_events', to=settings.AUTH_USER_MODEL)),
             ],
             options={

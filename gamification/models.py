@@ -42,7 +42,7 @@ class PointsEvent(TimeStampedModel):
     event_type = models.CharField(max_length=32, choices=EventType.choices)
     points = models.SmallIntegerField()
     occurred_at = models.DateTimeField()
-    dedup_key = models.CharField(max_length=128, unique=True)
+    dedup_key = models.CharField(max_length=255, unique=True)
 
     class Meta:
         """Model metadata."""
