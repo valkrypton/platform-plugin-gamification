@@ -23,8 +23,6 @@ ANIMALS = [
     'Puffin', 'Quokka', 'Raven', 'Swan', 'Tapir', 'Urchin', 'Wren',
 ]
 
-# ~26,100 combinations -- comfortably more than any pilot course's roster,
-# so a handful of retries on a collision is always enough in practice.
 MAX_ATTEMPTS = 20
 
 
@@ -32,7 +30,7 @@ def generate_handle(is_taken):
     """
     Generate an anonymized handle not already claimed, per ``is_taken``.
 
-    ``is_taken`` is a callable of one string argument, returning whether
+    `is_taken` is a callable of one string argument, returning whether
     that candidate handle is already in use -- the caller decides the
     scope (e.g. unique within one course run's ``RankingProfile`` rows).
 
@@ -41,7 +39,7 @@ def generate_handle(is_taken):
     wired up wrong.
     """
     for _ in range(MAX_ATTEMPTS):
-        candidate = f'{random.choice(ADJECTIVES)} {random.choice(ANIMALS)} {random.randint(0, 99):02d}'
+        candidate = f'{random.choice(ADJECTIVES)}{random.choice(ANIMALS)}{random.randint(0, 99):02d}'
         if not is_taken(candidate):
             return candidate
     raise RuntimeError(f'Could not generate a unique ranking handle after {MAX_ATTEMPTS} attempts')

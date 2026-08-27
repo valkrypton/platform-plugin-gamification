@@ -36,7 +36,7 @@
   `{course_id: string, handle: string|null, opted_in: bool, opted_in_at: string|null, handle_generated_at: string|null, handle_regenerated: bool}`,
   or 400 if `course_id` is missing/invalid. URL name: `'ranking-status'`.
 - Produces: `RankingProfileSerializer` now also serializes `handle_regenerated` — this field appears in the existing `POST /ranking/opt-in` response too (additive, non-breaking; no existing test asserts an exact dict there).
-- Consumes: `RankingProfile` model (`gamification/models.py`) — no model changes.
+- Consumes: `RankingProfile` model (`gamification/models`) — no model changes.
 
 - [ ] **Step 1: Write the failing tests**
 

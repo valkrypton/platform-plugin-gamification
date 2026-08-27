@@ -61,3 +61,4 @@ docs/gamification.rst
 docs/gamification.*.rst
 .idea
 .claude/settings.local.json
+*.db

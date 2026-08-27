@@ -24,6 +24,7 @@ per the architecture in the design spec.
 from django.contrib.auth import get_user_model
 from django.db.models.signals import post_save
 from django.utils import timezone
+from opaque_keys.edx.keys import CourseKey
 
 from gamification import points, tasks
 from gamification.models import PointsEvent
@@ -73,7 +74,7 @@ def handle_problem_weighted_score_changed(sender, **kwargs):  # pylint: disable=
     if weighted_earned <= 0:
         return
 
-    course_id = kwargs['course_id']
+    course_id = CourseKey.from_string(kwargs['course_id'])
     if not gamification_enabled_for_course(course_id):
         return
 
@@ -93,7 +94,7 @@ def handle_problem_weighted_score_changed(sender, **kwargs):  # pylint: disable=
 
     awarded = points.award_points(
         user=user,
-        course_id=course_id,
+        course_id=str(course_id),
         event_type=event_type,
         occurred_at=occurred_at,
         dedup_key=f'problem:{user.id}:{usage_id}:{occurred_at.isoformat()}',

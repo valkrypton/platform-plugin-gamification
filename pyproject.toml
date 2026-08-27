@@ -17,7 +17,8 @@ dependencies = [
     "openedx-atlas",
     "djangorestframework>=3.17.2",
     "edx-drf-extensions>=10.7.0",
-    "edx-django-utils"
+    "edx-django-utils>=8.0.1",
+    "edx-completion>=5.0.0"
 ]
 keywords = ["Python", "edx"]
 classifiers = [

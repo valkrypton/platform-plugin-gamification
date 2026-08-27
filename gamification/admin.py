@@ -32,7 +32,7 @@ class ReadOnlyAdminMixin:
     Staff with the model's standard Django ``view`` permission can still
     browse and search; add/change/delete are switched off unconditionally
     so the admin can never become a second write path around the code in
-    ``points.py``, ``streaks.py``, and ``badges.py``.
+    ``points.py``, ``streaks.py``, and ``badges_triggers.py``.
     """
 
     def has_add_permission(self, request):
