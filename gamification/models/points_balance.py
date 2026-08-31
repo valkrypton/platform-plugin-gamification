@@ -24,6 +24,7 @@ class PointsBalance(TimeStampedModel):
     )
     course_id = CourseKeyField(max_length=255, db_index=True)
     total_points = models.PositiveIntegerField(default=0)
+    stale = models.BooleanField(default=False)
 
     class Meta:
         """Model metadata."""
@@ -34,3 +35,10 @@ class PointsBalance(TimeStampedModel):
     def __str__(self):
         """Get a string representation of this model instance."""
         return f'<PointsBalance, user={self.user_id}, course={self.course_id}, total={self.total_points}>'
+
+    def mark_stale(self):
+        self.stale = True
+        self.save()
+
+    def is_stale(self):
+        return self.stale

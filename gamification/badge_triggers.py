@@ -3,8 +3,7 @@ Badge trigger evaluation.
 
 Re-derives each active badge's condition from currently stored state and
 awards anything newly satisfied. Safe to call repeatedly and from more than
-one place -- ``BadgeAward``'s ``unique_together`` is the idempotency guard,
-not this function.
+one place -- ``BadgeAward``'s ``unique_together`` is the idempotency guard.
 """
 from abc import ABC, abstractmethod
 

@@ -40,6 +40,13 @@ class Badge(TimeStampedModel):
         return f'<Badge, {self.slug}>'
 
 
+class BadgeAwardQuerySet(models.QuerySet):
+    """Queryset helpers for bulk badge-award operations."""
+
+    def mark_stale(self):
+        self.update(stale=True)
+
+
 class BadgeAward(TimeStampedModel):
     """
     Records that a learner has earned a badge in a course.
@@ -63,6 +70,9 @@ class BadgeAward(TimeStampedModel):
         related_name='awards',
     )
     course_id = CourseKeyField(max_length=255, db_index=True)
+    stale = models.BooleanField(default=False)
+
+    objects = BadgeAwardQuerySet.as_manager()
 
     class Meta:
         """Model metadata."""
@@ -72,3 +82,10 @@ class BadgeAward(TimeStampedModel):
     def __str__(self):
         """Get a string representation of this model instance."""
         return f'<BadgeAward, user={self.user_id}, badge={self.badge_id}, course={self.course_id}>'
+
+    def mark_stale(self):
+        self.stale = True
+        self.save()
+
+    def is_stale(self):
+        return self.stale

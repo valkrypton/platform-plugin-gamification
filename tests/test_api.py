@@ -324,3 +324,68 @@ class TestRankingOptInView:
         first_handle = RankingProfile.objects.get(user=user, course_id=COURSE_ID).handle
         second_handle = RankingProfile.objects.get(user=user, course_id=OTHER_COURSE_ID).handle
         assert first_handle != second_handle
+
+
+@pytest.mark.django_db
+class TestNotEnrolledWhenStale:
+    """
+    Every endpoint reports "not enrolled" instead of its usual data once its row is stale.
+
+    A row only goes stale via ``receivers.handle_course_unenrollment_completed`` after a
+    ``COURSE_UNENROLLMENT_COMPLETED`` event; these tests set the flag directly to isolate
+    the view behavior from that receiver.
+    """
+
+    def test_points_summary(self, api_client, user):
+        PointsBalance.objects.create(user=user, course_id=COURSE_ID, total_points=42, stale=True)
+        api_client.force_authenticate(user=user)
+        response = api_client.get(reverse('points-summary'), {'course_id': str(COURSE_ID)})
+        assert response.status_code == 403
+        assert response.data['detail'] == 'You are not currently enrolled in this course.'
+
+    def test_streak(self, api_client, user):
+        LearnerStreak.objects.create(user=user, course_id=COURSE_ID, current_streak=3, stale=True)
+        api_client.force_authenticate(user=user)
+        response = api_client.get(reverse('streak'), {'course_id': str(COURSE_ID)})
+        assert response.status_code == 403
+
+    def test_badges(self, api_client, user):
+        badge = Badge.objects.create(
+            slug='first-step', name='First Step', trigger_rule=Badge.TriggerRule.FIRST_INTERACTION,
+        )
+        BadgeAward.objects.create(user=user, badge=badge, course_id=COURSE_ID, stale=True)
+        api_client.force_authenticate(user=user)
+        response = api_client.get(reverse('badges'), {'course_id': str(COURSE_ID)})
+        assert response.status_code == 403
+
+    def test_leaderboard(self, api_client, user):
+        RankingProfile.objects.create(
+            user=user, course_id=COURSE_ID, handle='Quiet Falcon 01', opted_in=True, stale=True,
+        )
+        api_client.force_authenticate(user=user)
+        response = api_client.get(reverse('leaderboard', args=[str(COURSE_ID)]))
+        assert response.status_code == 403
+        assert response.data['detail'] == 'You are not currently enrolled in this course.'
+
+    def test_ranking_status(self, api_client, user):
+        RankingProfile.objects.create(user=user, course_id=COURSE_ID, handle='Quiet Falcon 01', stale=True)
+        api_client.force_authenticate(user=user)
+        response = api_client.get(reverse('ranking-status'), {'course_id': str(COURSE_ID)})
+        assert response.status_code == 403
+
+    def test_ranking_opt_in(self, api_client, user):
+        RankingProfile.objects.create(user=user, course_id=COURSE_ID, handle='Quiet Falcon 01', stale=True)
+        api_client.force_authenticate(user=user)
+        response = api_client.post(
+            reverse('ranking-opt-in'), {'course_id': str(COURSE_ID), 'opted_in': True}, format='json',
+        )
+        assert response.status_code == 403
+
+    def test_other_courses_are_unaffected(self, api_client, user):
+        """Going stale in one course must not affect a learner's state in another."""
+        PointsBalance.objects.create(user=user, course_id=COURSE_ID, total_points=42, stale=True)
+        PointsBalance.objects.create(user=user, course_id=OTHER_COURSE_ID, total_points=7)
+        api_client.force_authenticate(user=user)
+        response = api_client.get(reverse('points-summary'), {'course_id': str(OTHER_COURSE_ID)})
+        assert response.status_code == 200
+        assert response.data['total_points'] == 7

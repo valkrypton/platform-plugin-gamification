@@ -25,9 +25,10 @@ from django.contrib.auth import get_user_model
 from django.db.models.signals import post_save
 from django.utils import timezone
 from opaque_keys.edx.keys import CourseKey
+from openedx_events.learning.data import CourseEnrollmentData
 
 from gamification import points, tasks
-from gamification.models import PointsEvent
+from gamification.models import PointsEvent, BadgeAward, LearnerStreak, PointsBalance, RankingProfile
 from gamification.toggles import gamification_enabled_for_course
 
 User = get_user_model()
@@ -50,7 +51,8 @@ def connect_receivers():
     """
     from completion.models import BlockCompletion
     from lms.djangoapps.grades.signals.signals import PROBLEM_WEIGHTED_SCORE_CHANGED
-    from openedx_events.learning.signals import CERTIFICATE_CREATED, COURSE_PASSING_STATUS_UPDATED
+    from openedx_events.learning.signals import CERTIFICATE_CREATED, COURSE_PASSING_STATUS_UPDATED, \
+        COURSE_UNENROLLMENT_COMPLETED
 
     PROBLEM_WEIGHTED_SCORE_CHANGED.connect(
         handle_problem_weighted_score_changed, dispatch_uid='gamification.problem_score',
@@ -63,6 +65,9 @@ def connect_receivers():
     )
     CERTIFICATE_CREATED.connect(
         handle_certificate_created, dispatch_uid='gamification.certificate_created',
+    )
+    COURSE_UNENROLLMENT_COMPLETED.connect(
+        handle_course_unenrollment_completed, dispatch_uid='gamification.course_unenrollment_completed',
     )
 
 
@@ -149,3 +154,19 @@ def handle_certificate_created(certificate, **kwargs):  # pylint: disable=unused
     if not gamification_enabled_for_course(course_id):
         return
     tasks.process_course_passed.delay(certificate.user.id, str(course_id))
+
+
+def handle_course_unenrollment_completed(enrollment: CourseEnrollmentData, **kwargs):  # pylint: disable=unused-argument
+    """Mark a learner's gamification state for this course stale once they unenroll."""
+    course_id = enrollment.course.course_key
+    if not gamification_enabled_for_course(course_id):
+        return
+    user_id = enrollment.user.id
+
+    # `.update()` rather than fetch-then-save: it's a no-op when the row doesn't exist yet
+    # (a learner who unenrolls having never triggered points/streak/badge/ranking state),
+    # and atomic when it does.
+    BadgeAward.objects.filter(user=user_id, course_id=course_id).mark_stale()
+    LearnerStreak.objects.filter(user=user_id, course_id=course_id).update(stale=True)
+    PointsBalance.objects.filter(user=user_id, course_id=course_id).update(stale=True)
+    RankingProfile.objects.filter(user=user_id, course_id=course_id).update(stale=True)

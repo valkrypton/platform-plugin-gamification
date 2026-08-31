@@ -25,6 +25,7 @@ class LearnerStreak(TimeStampedModel):
     current_streak = models.PositiveIntegerField(default=0)
     longest_streak = models.PositiveIntegerField(default=0)
     last_active_date = models.DateField(null=True, blank=True)
+    stale = models.BooleanField(default=False)
 
     class Meta:
         """Model metadata."""
@@ -34,3 +35,10 @@ class LearnerStreak(TimeStampedModel):
     def __str__(self):
         """Get a string representation of this model instance."""
         return f'<LearnerStreak, user={self.user_id}, course={self.course_id}, current={self.current_streak}>'
+
+    def mark_stale(self):
+        self.stale = True
+        self.save()
+
+    def is_stale(self):
+        return self.stale

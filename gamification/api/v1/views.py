@@ -41,6 +41,11 @@ PERCENTILE_BANDS = (
     (1.00, 'bottom 50%'),
 )
 
+# Shown instead of a learner's normal gamification state once a
+# COURSE_UNENROLLMENT_COMPLETED receiver has marked their row stale for this
+# course (see receivers.handle_course_unenrollment_completed).
+NOT_ENROLLED_MESSAGE = 'You are not currently enrolled in this course.'
+
 
 def _parse_course_id(value):
     """Parse a course id from a request, or raise the 400 DRF expects for a bad one."""
@@ -55,6 +60,12 @@ def _parse_course_id(value):
 def _points_band(total_points):
     floor = (total_points // POINTS_BAND_WIDTH) * POINTS_BAND_WIDTH
     return f'{floor}-{floor + POINTS_BAND_WIDTH - 1}'
+
+
+def _raise_if_stale(instance):
+    """Raise the standard "not enrolled" error if unenrollment has marked ``instance`` stale."""
+    if instance is not None and instance.is_stale():
+        raise PermissionDenied(NOT_ENROLLED_MESSAGE)
 
 
 def _percentile_band(rank, total):
@@ -83,6 +94,7 @@ class PointsSummaryView(GamificationAPIView):
         course_id = _parse_course_id(request.query_params.get('course_id'))
 
         balance = PointsBalance.objects.filter(user=request.user, course_id=course_id).first()
+        _raise_if_stale(balance)
         total_points = balance.total_points if balance else 0
 
         # "This week" is a rolling 7 days, consistent with the daily caps in points.py
@@ -101,6 +113,7 @@ class StreakView(GamificationAPIView):
     def get(self, request):
         course_id = _parse_course_id(request.query_params.get('course_id'))
         streak = LearnerStreak.objects.filter(user=request.user, course_id=course_id).first()
+        _raise_if_stale(streak)
         if streak is None:
             data = {'current_streak': 0, 'longest_streak': 0, 'last_active_date': None}
         else:
@@ -113,9 +126,10 @@ class BadgesView(GamificationAPIView):
 
     def get(self, request):
         course_id = _parse_course_id(request.query_params.get('course_id'))
-        awarded_at_by_badge_id = dict(
-            BadgeAward.objects.filter(user=request.user, course_id=course_id).values_list('badge_id', 'created'),
-        )
+        awards = BadgeAward.objects.filter(user=request.user, course_id=course_id)
+        if awards.filter(stale=True).exists():
+            raise PermissionDenied(NOT_ENROLLED_MESSAGE)
+        awarded_at_by_badge_id = dict(awards.values_list('badge_id', 'created'))
         badges = [
             {
                 'slug': badge.slug,
@@ -144,6 +158,7 @@ class LeaderboardView(GamificationAPIView):
         course_key = _parse_course_id(course_id)
 
         viewer_profile = RankingProfile.objects.filter(user=request.user, course_id=course_key).first()
+        _raise_if_stale(viewer_profile)
         if viewer_profile is None or not viewer_profile.opted_in:
             raise PermissionDenied('Opt in to ranking for this course to view its leaderboard.')
 
@@ -174,6 +189,7 @@ class RankingStatusView(GamificationAPIView):
     def get(self, request):
         course_id = _parse_course_id(request.query_params.get('course_id'))
         profile = RankingProfile.objects.filter(user=request.user, course_id=course_id).first()
+        _raise_if_stale(profile)
         if profile is None:
             data = {
                 'course_id': str(course_id),
@@ -197,6 +213,8 @@ class RankingOptInView(GamificationAPIView):
         course_id = _parse_course_id(body.validated_data['course_id'])
         opted_in = body.validated_data['opted_in']
         regenerate_handle = body.validated_data['regenerate_handle']
+
+        _raise_if_stale(RankingProfile.objects.filter(user=request.user, course_id=course_id).first())
 
         profile, _created = RankingProfile.objects.get_or_create(user=request.user, course_id=course_id)
         now = timezone.now()

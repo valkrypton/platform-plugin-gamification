@@ -47,6 +47,7 @@ class Migration(migrations.Migration):
                 ('opted_in_at', models.DateTimeField(blank=True, null=True)),
                 ('handle_generated_at', models.DateTimeField(blank=True, null=True)),
                 ('handle_regenerated', models.BooleanField(default=False, help_text="Whether this course's one allowed handle regeneration has already been used.")),
+                ('stale', models.BooleanField(default=False)),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gamification_ranking_profiles', to=settings.AUTH_USER_MODEL)),
             ],
             options={
@@ -64,6 +65,7 @@ class Migration(migrations.Migration):
                 ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
                 ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
                 ('course_id', opaque_keys.edx.django.models.CourseKeyField(db_index=True, max_length=255)),
+                ('stale', models.BooleanField(default=False)),
                 ('badge', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='awards', to='gamification.badge')),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gamification_badge_awards', to=settings.AUTH_USER_MODEL)),
             ],
@@ -81,6 +83,7 @@ class Migration(migrations.Migration):
                 ('current_streak', models.PositiveIntegerField(default=0)),
                 ('longest_streak', models.PositiveIntegerField(default=0)),
                 ('last_active_date', models.DateField(blank=True, null=True)),
+                ('stale', models.BooleanField(default=False)),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gamification_streaks', to=settings.AUTH_USER_MODEL)),
             ],
             options={
@@ -95,6 +98,7 @@ class Migration(migrations.Migration):
                 ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
                 ('course_id', opaque_keys.edx.django.models.CourseKeyField(db_index=True, max_length=255)),
                 ('total_points', models.PositiveIntegerField(default=0)),
+                ('stale', models.BooleanField(default=False)),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gamification_points_balances', to=settings.AUTH_USER_MODEL)),
             ],
             options={

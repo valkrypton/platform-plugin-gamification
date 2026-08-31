@@ -41,6 +41,7 @@ class RankingProfile(TimeStampedModel):
         default=False,
         help_text='Whether this course\'s one allowed handle regeneration has already been used.',
     )
+    stale = models.BooleanField(default=False)
 
     class Meta:
         """Model metadata."""
@@ -56,3 +57,10 @@ class RankingProfile(TimeStampedModel):
     def __str__(self):
         """Get a string representation of this model instance."""
         return f'<RankingProfile, user={self.user_id}, course={self.course_id}, opted_in={self.opted_in}>'
+
+    def mark_stale(self):
+        self.stale = True
+        self.save()
+
+    def is_stale(self):
+        return self.stale
